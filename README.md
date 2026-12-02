@@ -67,6 +67,22 @@ poetry run python scripts/import_products.py ../data/full/product_sheet.xlsx --d
 - "AMS average JD per pack" is stored for internal use and never shown as a price.
 - Do not load it into the development database (public website) until the AMS data licence is confirmed.
 
+## Arabic names and text
+
+Nobody types Arabic by hand.
+
+- **List values** (dosage form, route, release type, Rx status, status, units) use the fixed terms in
+  `backend/app/glossary.json`. A pharmacist should review that file.
+- **Names** (brands, ingredients, manufacturers): `scripts/translate_names.py` transliterates the ones without
+  Arabic, using Claude (`TRANSLATE_MODEL`, default `claude-sonnet-5-5`). Each name is translated once and kept in the
+  `translations` table; a `manual` row always wins. Without `--run` it only counts.
+  ```bash
+  poetry run python scripts/translate_names.py --db $DATABASE_URL                 # count
+  poetry run python scripts/translate_names.py --db $DATABASE_URL --run --limit 50 # small test batch
+  ```
+- **Leaflet text**: `app.arabic.translate_text()` translates one field with the glossary terms. It is rejected if
+  a number goes missing or appears from nowhere. Used by the leaflet tool once it is decided.
+
 ## API
 
 | Endpoint | What it returns |
