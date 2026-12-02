@@ -6,3 +6,6 @@ node_modules/
 .next/
 .DS_Store
 .pytest_cache/
+
+# Full product sheet (Jordan AMS data, licensed) and its reports: never commit
+data/full/

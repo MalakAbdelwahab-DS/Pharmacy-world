@@ -71,7 +71,7 @@ def detail(medicine_id: int):
 
 @router.get("/{medicine_id}/alternatives")
 def alternatives(medicine_id: int):
-    """Same medicine: same ingredients, strength and form, sorted by price (never by priority).
+    """Same medicine: same ingredients, strength, form and release type, sorted by price (never by priority).
     Similar medicines: same therapeutic class but a different ingredient or strength."""
     current = query_one("SELECT * FROM medicine_cards WHERE id = %s", (medicine_id,))
     if not current:
@@ -80,8 +80,10 @@ def alternatives(medicine_id: int):
     same = query(
         f"""SELECT {CARD_FIELDS} FROM medicine_cards
             WHERE id <> %s AND signature = %s AND lower(strength_text) = lower(%s) AND dosage_form = %s
+              AND release_type IS NOT DISTINCT FROM %s
             ORDER BY price_per_unit NULLS LAST, priority DESC NULLS LAST, trade_name_en""",
-        (medicine_id, current["signature"], current["strength_text"], current["dosage_form"]),
+        (medicine_id, current["signature"], current["strength_text"], current["dosage_form"],
+         current["release_type"]),
     )
     for item in same:
         item["lower_price"] = (

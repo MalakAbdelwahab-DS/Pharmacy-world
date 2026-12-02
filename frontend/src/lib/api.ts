@@ -8,7 +8,7 @@ export type MedicineCard = {
   ingredients: string;
   strength_text: string;
   dosage_form: string;
-  rx_status: "Rx" | "OTC" | null;
+  rx_status: "Rx" | "OTC" | "Controlled" | null;
   status: "active" | "discontinued";
   sponsored: boolean;
   priority?: number | null;
