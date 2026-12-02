@@ -182,7 +182,7 @@ def load_db(df, dsn):
                 """INSERT INTO products (trade_name_en, trade_name_ar, strength_text, dosage_form, route,
                        rx_status, atc_code, therapeutic_class, registration_no, manufacturer_id, notes)
                    VALUES (%s, %s, %s, %s, %s, %s, %s, %s, %s, %s, %s)
-                   ON CONFLICT (trade_name_en, strength_text, dosage_form, manufacturer_id)
+                   ON CONFLICT (trade_name_en, strength_text, dosage_form, release_type, manufacturer_id)
                    DO UPDATE SET updated_at = now()
                    RETURNING id""",
                 (r["trade_name_en"], r["trade_name_ar"], r["strength"], r["dosage_form"], r["route"],

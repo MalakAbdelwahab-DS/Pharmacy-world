@@ -49,9 +49,9 @@ export function Badge({ tone, children }: { tone: BadgeTone; children: React.Rea
   return <span className={`inline-flex items-center px-3 py-1 rounded-full t-label whitespace-nowrap shrink-0 ${badgeTones[tone]}`}>{children}</span>;
 }
 
-export function RxBadge({ status }: { status: "Rx" | "OTC" | null }) {
+export function RxBadge({ status }: { status: "Rx" | "OTC" | "Controlled" | null }) {
   if (!status) return null;
-  return <Badge tone={status === "Rx" ? "rx" : "otc"}>{status}</Badge>;
+  return <Badge tone={status === "OTC" ? "otc" : "rx"}>{status}</Badge>;
 }
 
 // Figma "Link chip"

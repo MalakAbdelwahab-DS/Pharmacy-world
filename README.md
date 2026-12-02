@@ -50,6 +50,23 @@ npm run dev        # http://localhost:3000/en
 
 To change the database, add a new numbered file in `backend/db/` (for example `003_users.sql`). Never edit a file that was already applied.
 
+## Import the full product sheet
+
+Dr. Sakher's sheet ("Pharmacy World Product Sheets", prefilled from Jordan AMS data) is **not in git**:
+put it in `data/full/` (ignored) and run
+
+```bash
+poetry run python scripts/import_products.py ../data/full/product_sheet.xlsx --db $DATABASE_URL
+```
+
+- Writes `data/full/report.md` (what is filled, what is missing) and `data/full/issues.csv` (every problem with
+  its Excel row number, for the pharmacists).
+- Only complete rows are loaded: an ingredient, a strength for every ingredient, a dosage form and a pack size.
+  The rest wait until they are filled. Running it again updates rows instead of duplicating them.
+- Leaflet text is published only when the Leaflet row has Checked By and Checked At.
+- "AMS average JD per pack" is stored for internal use and never shown as a price.
+- Do not load it into the development database (public website) until the AMS data licence is confirmed.
+
 ## API
 
 | Endpoint | What it returns |
