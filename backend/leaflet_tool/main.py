@@ -14,7 +14,9 @@ import hashlib
 import hmac
 import os
 import re
+import threading
 import time
+import uuid
 from collections import defaultdict
 from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
@@ -139,37 +141,108 @@ def _row_values(fields: dict, leaflet_date: str, folder_url: str | None, checked
     return values
 
 
+# ---------- background reading: several leaflets at once ----------
+# Jobs live in memory (one server). If the server restarts, the draft rows are still in the sheet.
+
+JOBS: dict[str, dict] = {}
+JOBS_LOCK = threading.Lock()
+# How many leaflets are read at the same time across all users; the rest wait their turn.
+# Each one sends 3 requests at once, so this protects the account's per-minute limits.
+READERS = threading.Semaphore(int(os.environ.get("TOOL_PARALLEL_LEAFLETS", "2")))
+JOB_HOURS = 24
+
+
+def _public(job: dict) -> dict:
+    return {k: v for k, v in job.items() if k != "user"}
+
+
+def _forget_old_jobs():
+    cutoff = time.time() - JOB_HOURS * 3600
+    with JOBS_LOCK:
+        for jid in [j for j, job in JOBS.items() if job["created"] < cutoff]:
+            del JOBS[jid]
+
+
+def _set(job: dict, **changes):
+    with JOBS_LOCK:
+        job.update(changes, updated=time.time())
+
+
+def _run_job(job: dict, images: list[tuple[bytes, str]]):
+    leaflet_id = job["leaflet_id"]
+    with READERS:
+        _set(job, status="reading")
+        try:
+            with ThreadPoolExecutor(max_workers=2) as pool:
+                saving = pool.submit(google.save_photos, leaflet_id, images)
+                reading = pool.submit(extract.read_leaflet, [b for b, _ in images])
+                result = reading.result()
+                try:
+                    folder_url = saving.result()
+                except google.GoogleError as e:
+                    raise RuntimeError(f"Photos could not be saved to Drive: {e}") from e
+            existed = google.write_row(leaflet_id, _row_values(result["fields"], result["leaflet_date"], folder_url,
+                                                               None, None))
+            _set(job, status="ready", result=result, folder_url=folder_url, existed=existed)
+        except Exception as e:  # shown to the pharmacist on the job card
+            _set(job, status="failed", error=str(e) or e.__class__.__name__)
+
+
 @app.post("/api/read")
 async def read(leaflet_id: str = Form(...), photos: list[UploadFile] = File(...), user: str = Depends(current_user)):
-    """Save the photos to Drive, read them with the AI, and write the row as a draft (no Checked By yet)."""
+    """Start reading in the background and answer at once, so the pharmacist can start the next leaflet.
+    The job saves the photos to Drive, reads them, and writes the row as a draft (no Checked By yet)."""
     leaflet_id = _leaflet_id(leaflet_id)
+    if not photos:
+        raise HTTPException(400, "Take at least one photo")
     images = []
     for p in photos:
         data = await p.read()
         if len(data) > MAX_PHOTO_BYTES:
             raise HTTPException(400, "A photo is too large. Take it again.")
         images.append((data, p.content_type or "image/jpeg"))
+    _forget_old_jobs()
+    with JOBS_LOCK:
+        busy = [j for j in JOBS.values() if j["leaflet_id"] == leaflet_id and j["status"] in ("waiting", "reading")]
+        if busy:
+            raise HTTPException(409, f"{leaflet_id} is already being read")
+        job = {"id": uuid.uuid4().hex[:12], "leaflet_id": leaflet_id, "user": user, "status": "waiting",
+               "photos": len(images), "created": time.time(), "updated": time.time(), "error": None,
+               "result": None, "folder_url": None, "existed": None}
+        JOBS[job["id"]] = job
+    threading.Thread(target=_run_job, args=(job, images), daemon=True).start()
+    return _public(job)
 
-    def run():
-        with ThreadPoolExecutor(max_workers=2) as pool:
-            saving = pool.submit(google.save_photos, leaflet_id, images)
-            reading = pool.submit(extract.read_leaflet, [b for b, _ in images])
-            try:
-                result = reading.result()
-            except extract.ExtractionError as e:
-                raise HTTPException(422, str(e)) from e
-            try:
-                folder_url = saving.result()
-            except google.GoogleError as e:
-                raise HTTPException(502, f"Photos could not be saved to Drive: {e}") from e
-        return result, folder_url
 
-    import anyio
+@app.get("/api/jobs")
+def jobs(user: str = Depends(current_user)):
+    """This pharmacist's leaflets from the last 24 hours, newest first. Results are left out (see one job)."""
+    with JOBS_LOCK:
+        mine = [j for j in JOBS.values() if j["user"] == user]
+    mine.sort(key=lambda j: j["created"], reverse=True)
+    return [{**_public(j), "result": None, "medicine_name": (j["result"] or {}).get("medicine_name")} for j in mine]
 
-    result, folder_url = await anyio.to_thread.run_sync(run)
-    existed = _google(google.write_row, leaflet_id,
-                      _row_values(result["fields"], result["leaflet_date"], folder_url, None, None))
-    return {"leaflet_id": leaflet_id, "folder_url": folder_url, "existed": existed, **result}
+
+def _job(job_id: str, user: str) -> dict:
+    job = JOBS.get(job_id)
+    if not job or job["user"] != user:
+        raise HTTPException(404, "This leaflet is no longer in the list. Read it again.")
+    return job
+
+
+@app.get("/api/jobs/{job_id}")
+def job(job_id: str, user: str = Depends(current_user)):
+    return _public(_job(job_id, user))
+
+
+@app.delete("/api/jobs/{job_id}")
+def dismiss(job_id: str, user: str = Depends(current_user)):
+    job = _job(job_id, user)
+    if job["status"] in ("waiting", "reading"):
+        raise HTTPException(409, "Wait until it has finished reading")
+    with JOBS_LOCK:
+        JOBS.pop(job_id, None)
+    return {"ok": True}
 
 
 class Translate(BaseModel):
@@ -192,6 +265,7 @@ class Confirm(BaseModel):
     leaflet_date: str
     fields: dict
     folder_url: str | None = None
+    job_id: str | None = None
 
 
 @app.post("/api/confirm")
@@ -203,6 +277,8 @@ def confirm(body: Confirm, user: str = Depends(current_user)):
         raise HTTPException(400, "Fill or write N/A in: " + ", ".join(missing))
     now = datetime.now(timezone.utc).isoformat()
     _google(google.write_row, leaflet_id, _row_values(body.fields, body.leaflet_date, body.folder_url, user, now))
+    if body.job_id and body.job_id in JOBS and JOBS[body.job_id]["user"] == user:
+        _set(JOBS[body.job_id], status="saved")
     return {"leaflet_id": leaflet_id, "checked_by": user, "checked_at": now}
 
 

@@ -73,50 +73,77 @@
   .hidden { display: none !important; }
   .big-check { font-size: 56px; color: var(--green); }
   a { color: var(--blue); }
+  .lang { border: 1px solid rgba(255,255,255,.4) !important; border-radius: 999px; padding: 4px 12px; opacity: 1 !important; }
+  .head-actions { display: flex; gap: 12px; align-items: center; }
+  .jobs { display: flex; flex-direction: column; gap: 10px; }
+  .job { display: flex; align-items: center; gap: 12px; background: var(--white); border-radius: 14px; padding: 12px 14px;
+         border: 1px solid var(--border); }
+  .job .info { flex: 1; min-width: 0; }
+  .job .info b { display: block; } .job .info span { color: var(--slate); font-size: 14px; display: block;
+         overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .job .btn { padding: 10px 16px; font-size: 15px; }
+  .chip.grey { background: #eaecef; color: var(--slate); }
+  .chip.red { background: var(--tint-red); color: var(--red); }
+  .dot { display: inline-block; width: 8px; height: 8px; border-radius: 50%; background: var(--gold); margin-inline-end: 6px;
+         animation: pulse 1.2s ease-in-out infinite; }
+  @keyframes pulse { 50% { opacity: .3; } }
+  .toast { position: fixed; left: 50%; transform: translateX(-50%); bottom: 24px; background: var(--ink); color: #fff;
+           padding: 12px 18px; border-radius: 12px; z-index: 20; max-width: 90vw; font-size: 15px; }
+  [dir=rtl] .tips { padding-left: 0; padding-right: 20px; }
+  [dir=rtl] .thumb .n { left: auto; right: 6px; } [dir=rtl] .thumb .x { right: auto; left: 6px; }
+  .back { margin: 0 0 8px -12px; }
 </style>
 </head>
 <body>
 <header>
-  <div><b>Pharmacy World</b> <small>· Leaflet tool</small></div>
-  <button id="signout" class="hidden">Sign out</button>
+  <div><b data-t="brand"></b> <small data-t="tool"></small></div>
+  <div class="head-actions">
+    <button class="lang" id="lang" type="button"></button>
+    <button id="signout" class="hidden" data-t="signout"></button>
+  </div>
 </header>
 
 <main>
   <!-- 1. Sign in -->
   <section id="v-login" class="hidden">
-    <h1>Sign in</h1>
-    <p class="muted">For Pharmacy World pharmacists. Your name is saved as the checker of each leaflet.</p>
+    <h1 data-t="signinTitle"></h1>
+    <p class="muted" data-t="signinText"></p>
     <form id="login" class="card">
-      <label for="name">Your full name</label>
+      <label for="name" data-t="name"></label>
       <input id="name" type="text" autocomplete="name" required>
-      <label for="code">Access code</label>
+      <label for="code" data-t="code"></label>
       <input id="code" type="password" autocomplete="current-password" required>
       <div id="login-error" class="error hidden"></div>
       <p></p>
-      <button class="btn big" type="submit">Sign in</button>
+      <button class="btn big" type="submit" data-t="signin"></button>
     </form>
   </section>
 
-  <!-- 2. Leaflet ID + photos -->
+  <!-- 2. Leaflet list + new leaflet -->
   <section id="v-capture" class="hidden">
-    <h1>New leaflet</h1>
+    <div id="jobs-box" class="hidden">
+      <h2 style="margin-top:8px" data-t="yourLeaflets"></h2>
+      <p class="muted small" data-t="yourLeafletsText"></p>
+      <div id="jobs" class="jobs"></div>
+    </div>
+    <h1 data-t="newLeaflet"></h1>
     <p class="muted" id="hello"></p>
     <div class="card">
-      <label for="lid">Leaflet ID <span class="muted small">(from the Excel sheet, e.g. LF-000123)</span></label>
-      <input id="lid" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <label for="lid"><span data-t="leafletId"></span> <span class="muted small" data-t="leafletIdHint"></span></label>
+      <input id="lid" type="text" dir="ltr" autocapitalize="characters" autocomplete="off" spellcheck="false">
       <div id="lid-note" class="hidden"></div>
     </div>
     <div class="card">
-      <h2>Photos of the leaflet</h2>
+      <h2 data-t="photosTitle"></h2>
       <ul class="tips">
-        <li>Every page, <b>both sides</b>.</li>
-        <li>Lay it flat, good light, no shadows. Fill the screen with the page.</li>
-        <li>Check each photo is sharp before you continue.</li>
+        <li data-t="tip1"></li>
+        <li data-t="tip2"></li>
+        <li data-t="tip3"></li>
       </ul>
       <p></p>
       <div class="row">
-        <button class="btn" id="take" type="button">📷 Take photo</button>
-        <button class="btn secondary" id="pick" type="button">Choose photos</button>
+        <button class="btn" id="take" type="button" data-t="take"></button>
+        <button class="btn secondary" id="pick" type="button" data-t="pick"></button>
       </div>
       <input id="cam" type="file" accept="image/*" capture="environment" class="hidden">
       <input id="gallery" type="file" accept="image/*" multiple class="hidden">
@@ -124,74 +151,161 @@
     </div>
     <div id="capture-error" class="error hidden"></div>
     <p></p>
-    <button class="btn big" id="read" disabled>Read leaflet</button>
+    <button class="btn big" id="read" disabled></button>
   </section>
 
   <!-- 3. Review -->
   <section id="v-review" class="hidden">
-    <h1 id="r-title"></h1>
-    <div id="r-saved" class="ok small"></div>
+    <button class="btn ghost back" id="back" type="button" data-t="back"></button>
+    <h1 id="r-title" dir="ltr" style="text-align:start"></h1>
+    <div id="r-saved" class="ok small" data-t="draftSaved"></div>
     <div class="card">
-      <p class="small muted" style="margin:0">The AI read this medicine from the photos:</p>
-      <p style="margin:4px 0 0; font-weight:600; font-size:18px" id="r-medicine"></p>
-      <p class="small muted" style="margin:4px 0 0">Make sure it matches the paper leaflet.</p>
-      <label for="r-date">Leaflet date <span class="muted small">(YYYY-MM, or N/A)</span></label>
-      <input id="r-date" type="text" inputmode="numeric">
+      <p class="small muted" style="margin:0" data-t="aiRead"></p>
+      <p style="margin:4px 0 0; font-weight:600; font-size:18px" id="r-medicine" dir="auto"></p>
+      <p class="small muted" style="margin:4px 0 0" data-t="matchPaper"></p>
+      <label for="r-date"><span data-t="leafletDate"></span> <span class="muted small" data-t="dateHint"></span></label>
+      <input id="r-date" type="text" dir="ltr" inputmode="numeric">
       <div id="r-thumbs" class="thumbs"></div>
-      <p class="small" style="margin-bottom:0"><a id="r-folder" target="_blank" rel="noopener">Photos in Google Drive ↗</a></p>
+      <p class="small" style="margin-bottom:0"><a id="r-folder" target="_blank" rel="noopener" data-t="drive"></a></p>
     </div>
     <div id="r-flags"></div>
-    <p class="muted small">Check each section against the paper leaflet. Fix anything wrong, then tick it.
-      If a section is not in the leaflet, it should say N/A.</p>
+    <p class="muted small" data-t="checkHelp"></p>
     <div id="sections"></div>
   </section>
 
   <!-- 4. Done -->
   <section id="v-done" class="hidden" style="text-align:center">
     <div class="big-check">✓</div>
-    <h1 id="d-title"></h1>
+    <h1 id="d-title" dir="ltr"></h1>
     <p class="muted" id="d-text"></p>
-    <p><a id="d-folder" target="_blank" rel="noopener">Photos in Google Drive ↗</a></p>
-    <button class="btn big" id="next">Next leaflet</button>
+    <p><a id="d-folder" target="_blank" rel="noopener" data-t="drive"></a></p>
+    <button class="btn big" id="next" data-t="next"></button>
   </section>
 </main>
 
 <div class="bar hidden" id="bar">
   <div class="inner">
     <span class="count" id="bar-count"></span>
-    <button class="btn" id="confirm" disabled>Confirm checked</button>
+    <button class="btn" id="confirm" disabled data-t="confirm"></button>
   </div>
 </div>
-
-<div class="overlay hidden" id="overlay">
-  <div class="spinner"></div>
-  <h2 id="ov-title">Reading the leaflet…</h2>
-  <p id="ov-text" style="opacity:.85">This takes about 1–2 minutes. Keep this page open.</p>
-  <p id="ov-time" style="opacity:.6"></p>
-</div>
+<div class="toast hidden" id="toast"></div>
 
 <script>
+const T = {
+  en: {
+    brand: "Pharmacy World", tool: "· Leaflet tool", signout: "Sign out", langBtn: "العربية",
+    signinTitle: "Sign in", signinText: "For Pharmacy World pharmacists. Your name is saved as the checker of each leaflet.",
+    name: "Your full name", code: "Access code", signin: "Sign in",
+    yourLeaflets: "Your leaflets", yourLeafletsText: "Reading happens in the background. Start the next leaflet while you wait.",
+    newLeaflet: "New leaflet", hello: (n) => `Signed in as ${n}.`,
+    leafletId: "Leaflet ID", leafletIdHint: "(from the Excel sheet, e.g. LF-000123)",
+    photosTitle: "Photos of the leaflet", tip1: "Every page, both sides.",
+    tip2: "Lay it flat, good light, no shadows. Fill the screen with the page.", tip3: "Check each photo is sharp before you continue.",
+    take: "📷 Take photo", pick: "Choose photos",
+    read: (n) => n ? `Read leaflet (${n} photo${n > 1 ? "s" : ""})` : "Read leaflet",
+    started: (id) => `${id} is being read. You can start the next leaflet.`,
+    waiting: "Waiting its turn…", reading: "Reading…", ready: "Ready to check", saved: "Checked and saved", failed: "Failed",
+    check: "Check", remove: "Remove", photosN: (n) => `${n} photo${n > 1 ? "s" : ""}`,
+    existsChecked: (who) => `This leaflet is already in the sheet, checked by ${who}. Reading it again will replace it.`,
+    existsDraft: "This leaflet is already in the sheet as a draft. Reading it again will replace it.",
+    photoError: "One photo couldn't be opened. Try again.",
+    back: "← All leaflets", draftSaved: "Saved in the sheet as a draft. It counts only after you confirm.",
+    aiRead: "The AI read this medicine from the photos:", noName: "(name not found)", matchPaper: "Make sure it matches the paper leaflet.",
+    leafletDate: "Leaflet date", dateHint: "(YYYY-MM, or N/A)", drive: "Photos in Google Drive ↗",
+    photosGone: "Photos were taken on another page or device: use the Drive link to see them.",
+    checkDate: "Check the leaflet date: it should look like 2025-03.",
+    checkHelp: "Check each section against the paper leaflet. Fix anything wrong, then tick it. If a section is not in the leaflet, it should say N/A.",
+    english: "English", arabic: "Arabic", notInLeaflet: "Not in leaflet", arFromLeaflet: "Arabic from leaflet",
+    arTranslated: "Arabic translated", unclear: "Hard to read: check [?]", writeArabic: "Write the Arabic",
+    retranslate: "Translate the English again", translating: "Translating…", checked: "I checked this section",
+    counter: (d, n) => `${d} of ${n} sections checked`, confirm: "Confirm checked", saving: "Saving…",
+    leaveReview: "Your ticks and edits on this leaflet will be lost. Go back?",
+    doneTitle: (id) => `${id} saved`, doneText: (n) => `Filled in the Leaflet tab and marked as checked by ${n}.`,
+    next: "Next leaflet", signoutConfirm: "You have a leaflet that isn't confirmed. Sign out anyway?",
+    sections: {},
+  },
+  ar: {
+    brand: "عالم الصيدلة", tool: "· أداة النشرات", signout: "تسجيل الخروج", langBtn: "English",
+    signinTitle: "تسجيل الدخول", signinText: "لصيادلة عالم الصيدلة. يُحفظ اسمك كمراجِع لكل نشرة.",
+    name: "اسمك الكامل", code: "رمز الدخول", signin: "دخول",
+    yourLeaflets: "نشراتك", yourLeafletsText: "تتم القراءة في الخلفية. ابدأ النشرة التالية أثناء الانتظار.",
+    newLeaflet: "نشرة جديدة", hello: (n) => `مسجّل الدخول باسم ${n}.`,
+    leafletId: "رقم النشرة", leafletIdHint: "(من ملف الإكسل، مثل LF-000123)",
+    photosTitle: "صور النشرة", tip1: "كل الصفحات، من الوجهين.",
+    tip2: "ضعها بشكل مستوٍ، بإضاءة جيدة وبدون ظلال. اجعل الصفحة تملأ الشاشة.", tip3: "تأكد أن كل صورة واضحة قبل المتابعة.",
+    take: "📷 التقط صورة", pick: "اختر صوراً",
+    read: (n) => n ? `اقرأ النشرة (${n} ${n > 2 && n < 11 ? "صور" : "صورة"})` : "اقرأ النشرة",
+    started: (id) => `تتم قراءة ${id}. يمكنك البدء بالنشرة التالية.`,
+    waiting: "بانتظار دورها…", reading: "جارٍ القراءة…", ready: "جاهزة للمراجعة", saved: "رُوجعت وحُفظت", failed: "فشلت",
+    check: "راجِع", remove: "إزالة", photosN: (n) => `${n} ${n > 2 && n < 11 ? "صور" : "صورة"}`,
+    existsChecked: (who) => `هذه النشرة موجودة في الملف وراجعها ${who}. قراءتها مجدداً ستستبدلها.`,
+    existsDraft: "هذه النشرة موجودة في الملف كمسودة. قراءتها مجدداً ستستبدلها.",
+    photoError: "تعذّر فتح إحدى الصور. حاول مرة أخرى.",
+    back: "→ كل النشرات", draftSaved: "حُفظت في الملف كمسودة. لا تُعتمد إلا بعد التأكيد.",
+    aiRead: "قرأ الذكاء الاصطناعي هذا الدواء من الصور:", noName: "(لم يُعثر على الاسم)", matchPaper: "تأكد أنه يطابق النشرة الورقية.",
+    leafletDate: "تاريخ النشرة", dateHint: "(YYYY-MM أو N/A)", drive: "الصور في Google Drive ↗",
+    photosGone: "التُقطت الصور في صفحة أو جهاز آخر: استخدم رابط Drive لرؤيتها.",
+    checkDate: "تحقق من تاريخ النشرة: يجب أن يكون مثل 2025-03.",
+    checkHelp: "راجع كل قسم مقابل النشرة الورقية. صحّح أي خطأ ثم ضع علامة. إذا لم يكن القسم في النشرة فيجب أن يكون N/A.",
+    english: "الإنجليزية", arabic: "العربية", notInLeaflet: "غير موجود في النشرة", arFromLeaflet: "العربية من النشرة",
+    arTranslated: "العربية مترجمة", unclear: "غير واضح: راجع [?]", writeArabic: "اكتب العربية",
+    retranslate: "أعد ترجمة الإنجليزية", translating: "جارٍ الترجمة…", checked: "راجعت هذا القسم",
+    counter: (d, n) => `تمت مراجعة ${d} من ${n}`, confirm: "تأكيد المراجعة", saving: "جارٍ الحفظ…",
+    leaveReview: "ستفقد العلامات والتعديلات على هذه النشرة. هل تريد الرجوع؟",
+    doneTitle: (id) => `حُفظت ${id}`, doneText: (n) => `عُبئت في تبويب Leaflet وسُجّلت كمراجَعة من ${n}.`,
+    next: "النشرة التالية", signoutConfirm: "لديك نشرة لم تؤكَّد. هل تريد الخروج؟",
+    sections: {
+      uses: "دواعي الاستعمال", dosage: "الجرعة", how_to_take: "طريقة الاستعمال", missed_dose: "الجرعة المنسية",
+      overdose: "الجرعة الزائدة", do_not_use_if: "موانع الاستعمال", warnings: "التحذيرات والاحتياطات",
+      pregnancy: "الحمل والرضاعة", food_alcohol: "الطعام والشراب والكحول", driving: "القيادة واستخدام الآلات",
+      interactions: "التداخلات الدوائية", side_effects: "الآثار الجانبية", serious_side_effects: "الآثار الجانبية الخطيرة",
+      storage: "طريقة الحفظ",
+    },
+  },
+};
+
 const $ = (id) => document.getElementById(id);
 const views = ["v-login", "v-capture", "v-review", "v-done"];
-let me = null, sections = [], photos = [], review = null, dirty = false;
+let lang = localStorage.getItem("lt-lang") || "en";
+let me = null, sections = [], photos = [], jobs = [], jobPhotos = {}, review = null, dirty = false, current = "v-login", pollTimer = null;
+const t = (k, ...a) => { const v = T[lang][k] ?? T.en[k]; return typeof v === "function" ? v(...a) : v; };
+const sectionTitle = (key, title) => T[lang].sections[key] || title;
+
+function applyLang() {
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === "ar" ? "rtl" : "ltr";
+  document.title = `${t("tool").replace("· ", "")} · ${t("brand")}`;
+  document.querySelectorAll("[data-t]").forEach((el) => { el.textContent = t(el.dataset.t); });
+  $("lang").textContent = t("langBtn");
+  if (me) $("hello").textContent = t("hello", me.name);
+  renderThumbs(); renderJobs();
+  if (review && current === "v-review") renderReview(true);
+}
+$("lang").addEventListener("click", () => { lang = lang === "en" ? "ar" : "en"; localStorage.setItem("lt-lang", lang); applyLang(); });
 
 function show(view) {
+  current = view;
   views.forEach((v) => $(v).classList.toggle("hidden", v !== view));
   $("bar").classList.toggle("hidden", view !== "v-review");
   $("signout").classList.toggle("hidden", view === "v-login");
   window.scrollTo(0, 0);
 }
 
+function toast(msg) {
+  const el = $("toast"); el.textContent = msg; el.classList.remove("hidden");
+  clearTimeout(toast.timer); toast.timer = setTimeout(() => el.classList.add("hidden"), 4000);
+}
+
 async function api(path, opts = {}) {
   const res = await fetch(path, { credentials: "same-origin", ...opts });
   let data = null;
   try { data = await res.json(); } catch {}
-  if (res.status === 401 && path !== "/api/login") { show("v-login"); throw new Error("Please sign in"); }
-  if (!res.ok) throw new Error((data && data.detail) || `Something went wrong (${res.status})`);
+  if (res.status === 401 && path !== "/api/login") { show("v-login"); throw new Error(t("signinTitle")); }
+  if (!res.ok) throw new Error((data && data.detail) || `Error ${res.status}`);
   return data;
 }
 const postJSON = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
-
 function error(el, msg) { el.textContent = msg; el.classList.toggle("hidden", !msg); }
 
 // ---------- sign in ----------
@@ -205,22 +319,55 @@ $("login").addEventListener("submit", async (e) => {
   } catch (err) { error($("login-error"), err.message); }
 });
 $("signout").addEventListener("click", async () => {
-  if (dirty && !confirm("You have a leaflet that isn't confirmed. Sign out anyway?")) return;
-  await postJSON("/api/logout", {}); dirty = false; show("v-login");
+  if ((dirty || jobs.some((j) => j.status === "ready")) && !confirm(t("signoutConfirm"))) return;
+  await postJSON("/api/logout", {}); dirty = false; me = null; show("v-login");
 });
 
 async function start() {
   try { me = await api("/api/me"); } catch { $("name").value = localStorage.getItem("lt-name") || ""; show("v-login"); return; }
   sections = me.sections;
-  $("hello").textContent = `Signed in as ${me.name}.`;
+  $("hello").textContent = t("hello", me.name);
   resetCapture();
   show("v-capture");
+  await loadJobs();
 }
+
+// ---------- leaflet list (background jobs) ----------
+async function loadJobs() {
+  try { jobs = await api("/api/jobs"); } catch { return; }
+  renderJobs();
+  clearTimeout(pollTimer);
+  if (jobs.some((j) => j.status === "waiting" || j.status === "reading")) pollTimer = setTimeout(loadJobs, 3000);
+}
+
+function renderJobs() {
+  $("jobs-box").classList.toggle("hidden", !jobs.length);
+  const box = $("jobs"); box.innerHTML = "";
+  jobs.forEach((j) => {
+    const d = document.createElement("div"); d.className = "job";
+    const chip = { waiting: "grey", reading: "", ready: "green", saved: "grey", failed: "red" }[j.status];
+    const busy = j.status === "waiting" || j.status === "reading";
+    d.innerHTML = `<div class="info"><b dir="ltr" style="text-align:start"></b><span></span></div>
+      <span class="chip ${chip}">${busy ? '<span class="dot"></span>' : ""}${t(j.status)}</span>`;
+    d.querySelector("b").textContent = j.leaflet_id;
+    d.querySelector("span").textContent = j.status === "failed" ? j.error : (j.medicine_name || t("photosN", j.photos));
+    if (j.status === "ready") {
+      const b = document.createElement("button"); b.className = "btn"; b.textContent = t("check");
+      b.onclick = () => openReview(j.id); d.appendChild(b);
+    } else if (!busy) {
+      const b = document.createElement("button"); b.className = "btn ghost"; b.textContent = t("remove");
+      b.onclick = async () => { await api(`/api/jobs/${j.id}`, { method: "DELETE" }); dropPhotos(j.id); loadJobs(); };
+      d.appendChild(b);
+    }
+    box.appendChild(d);
+  });
+}
+
+function dropPhotos(jobId) { (jobPhotos[jobId] || []).forEach((p) => URL.revokeObjectURL(p.url)); delete jobPhotos[jobId]; }
 
 // ---------- capture ----------
 function resetCapture() {
-  photos.forEach((p) => URL.revokeObjectURL(p.url));
-  photos = []; review = null; dirty = false;
+  photos = [];
   $("lid").value = ""; error($("capture-error"), ""); $("lid-note").className = "hidden";
   renderThumbs();
 }
@@ -229,54 +376,50 @@ $("take").addEventListener("click", () => $("cam").click());
 $("pick").addEventListener("click", () => $("gallery").click());
 ["cam", "gallery"].forEach((id) => $(id).addEventListener("change", async (e) => {
   for (const file of e.target.files) {
-    try { photos.push(await shrink(file)); } catch { error($("capture-error"), "One photo couldn't be opened. Try again."); }
+    try { photos.push(await shrink(file)); } catch { error($("capture-error"), t("photoError")); }
   }
   e.target.value = "";
   renderThumbs();
 }));
 
-// Resize to at most 2000 px and JPEG, so uploads are quick on mobile data
+// The AI works at up to 1568 px on the long side, so bigger photos only make uploads slower
 async function shrink(file) {
   const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
-  const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+  const scale = Math.min(1, 1568 / Math.max(bitmap.width, bitmap.height));
   const canvas = document.createElement("canvas");
   canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
   canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-  const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+  const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.88));
   return { blob, url: URL.createObjectURL(blob) };
 }
 
-function renderThumbs() {
-  const box = $("thumbs"); box.innerHTML = "";
-  photos.forEach((p, i) => {
+function thumbs(box, list, removable) {
+  box.innerHTML = "";
+  list.forEach((p, i) => {
     const d = document.createElement("div"); d.className = "thumb";
-    d.innerHTML = `<img alt="Photo ${i + 1}"><span class="n">${i + 1}</span><button class="x" aria-label="Remove photo ${i + 1}">×</button>`;
+    d.innerHTML = `<img alt="${i + 1}"><span class="n">${i + 1}</span>` + (removable ? `<button class="x" aria-label="${t("remove")} ${i + 1}">×</button>` : "");
     d.querySelector("img").src = p.url;
     d.querySelector("img").onclick = () => window.open(p.url, "_blank");
-    d.querySelector(".x").onclick = () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); renderThumbs(); };
+    if (removable) d.querySelector(".x").onclick = () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); renderThumbs(); };
     box.appendChild(d);
   });
+}
+
+function renderThumbs() {
+  thumbs($("thumbs"), photos, true);
   $("read").disabled = !photos.length || !$("lid").value.trim();
-  $("read").textContent = photos.length ? `Read leaflet (${photos.length} photo${photos.length > 1 ? "s" : ""})` : "Read leaflet";
+  $("read").textContent = t("read", photos.length);
 }
 
 let lidTimer;
-$("lid").addEventListener("input", () => {
-  renderThumbs();
-  clearTimeout(lidTimer);
-  lidTimer = setTimeout(checkId, 600);
-});
+$("lid").addEventListener("input", () => { renderThumbs(); clearTimeout(lidTimer); lidTimer = setTimeout(checkId, 600); });
 async function checkId() {
   const id = $("lid").value.trim(); const note = $("lid-note");
   if (!id) { note.className = "hidden"; return; }
   try {
     const r = await api(`/api/leaflets/${encodeURIComponent(id)}`);
-    if (r.exists) {
-      note.className = "warn small";
-      note.textContent = r.checked_by
-        ? `This leaflet is already in the sheet, checked by ${r.checked_by}. Reading it again will replace it.`
-        : "This leaflet is already in the sheet as a draft. Reading it again will replace it.";
-    } else { note.className = "hidden"; }
+    if (r.exists) { note.className = "warn small"; note.textContent = r.checked_by ? t("existsChecked", r.checked_by) : t("existsDraft"); }
+    else note.className = "hidden";
   } catch (err) { note.className = "error small"; note.textContent = err.message; }
 }
 
@@ -285,72 +428,82 @@ $("read").addEventListener("click", async () => {
   const form = new FormData();
   form.append("leaflet_id", $("lid").value.trim());
   photos.forEach((p, i) => form.append("photos", p.blob, `photo-${i + 1}.jpg`));
-  const t0 = Date.now();
-  $("overlay").classList.remove("hidden");
-  const timer = setInterval(() => { $("ov-time").textContent = `${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
+  $("read").disabled = true;
   try {
-    review = await api("/api/read", { method: "POST", body: form });
-    dirty = true;
-    renderReview();
-    show("v-review");
+    const job = await api("/api/read", { method: "POST", body: form });
+    jobPhotos[job.id] = photos;  // kept on this phone for checking; not revoked
+    toast(t("started", job.leaflet_id));
+    resetCapture();
+    await loadJobs();
+    window.scrollTo(0, 0);
   } catch (err) {
-    error($("capture-error"), err.message);
-  } finally {
-    clearInterval(timer); $("overlay").classList.add("hidden"); $("ov-time").textContent = "";
+    error($("capture-error"), err.message); $("read").disabled = false;
   }
 });
 
 // ---------- review ----------
-function renderReview() {
-  $("r-title").textContent = review.leaflet_id;
-  $("r-saved").textContent = "Saved in the sheet as a draft. It counts only after you confirm.";
-  $("r-medicine").textContent = review.medicine_name || "(name not found)";
-  $("r-date").value = review.leaflet_date || "N/A";
-  $("r-folder").href = review.folder_url;
-  const rt = $("r-thumbs"); rt.innerHTML = "";
-  photos.forEach((p, i) => {
-    const d = document.createElement("div"); d.className = "thumb";
-    d.innerHTML = `<img alt="Photo ${i + 1}"><span class="n">${i + 1}</span>`;
-    d.querySelector("img").src = p.url; d.querySelector("img").onclick = () => window.open(p.url, "_blank");
-    rt.appendChild(d);
+async function openReview(jobId) {
+  try { review = await api(`/api/jobs/${jobId}`); } catch (err) { toast(err.message); loadJobs(); return; }
+  dirty = true;
+  renderReview(false);
+  show("v-review");
+}
+
+function collect() {
+  const fields = {};
+  document.querySelectorAll("#sections .section").forEach((s) => {
+    fields[s.dataset.key] = { en: s.querySelector(".en").value, ar: s.querySelector(".ar").value, ticked: s.querySelector(".checked").checked };
   });
-  const flags = review.flags || [];
-  $("r-flags").innerHTML = flags.some((f) => f.key === "leaflet_date")
-    ? `<div class="warn small">Check the leaflet date: it should look like 2025-03.</div>` : "";
+  return fields;
+}
+
+function renderReview(keepEdits) {
+  const kept = keepEdits ? collect() : null;
+  const res = review.result;
+  $("r-title").textContent = review.leaflet_id;
+  $("r-medicine").textContent = res.medicine_name || t("noName");
+  if (!keepEdits) $("r-date").value = res.leaflet_date || "N/A";
+  $("r-folder").href = review.folder_url;
+  const list = jobPhotos[review.id] || [];
+  thumbs($("r-thumbs"), list, false);
+  if (!list.length) $("r-thumbs").innerHTML = `<p class="small muted" style="grid-column:1/-1">${t("photosGone")}</p>`;
+  const flags = res.flags || [];
+  $("r-flags").innerHTML = flags.some((f) => f.key === "leaflet_date") ? `<div class="warn small">${t("checkDate")}</div>` : "";
 
   const box = $("sections"); box.innerHTML = "";
   sections.forEach(({ key, title }) => {
-    const f = review.fields[key];
+    const f = res.fields[key];
     const issues = flags.filter((x) => x.key === key).map((x) => x.issue);
     const s = document.createElement("div"); s.className = "section"; s.dataset.key = key;
     s.innerHTML = `
       <div class="section-head"><h2></h2><span class="chips"></span></div>
-      <label>English</label><textarea class="en" dir="ltr"></textarea>
-      <label>Arabic</label><textarea class="ar" dir="rtl" lang="ar"></textarea>
-      <button class="btn ghost retranslate hidden" type="button">Translate the English again</button>
+      <label>${t("english")}</label><textarea class="en" dir="ltr"></textarea>
+      <label>${t("arabic")}</label><textarea class="ar" dir="rtl" lang="ar"></textarea>
+      <button class="btn ghost retranslate hidden" type="button">${t("retranslate")}</button>
       <div class="sec-error error small hidden"></div>
-      <label class="tick"><input type="checkbox" class="checked"> I checked this section</label>`;
-    s.querySelector("h2").textContent = title;
+      <label class="tick"><input type="checkbox" class="checked"> ${t("checked")}</label>`;
+    s.querySelector("h2").textContent = sectionTitle(key, title);
     const chips = [];
-    if (f.en === "N/A") chips.push(`<span class="chip">Not in leaflet</span>`);
-    if (f.ar_source === "leaflet") chips.push(`<span class="chip green">Arabic from leaflet</span>`);
-    if (f.ar_source === "translated") chips.push(`<span class="chip">Arabic translated</span>`);
-    if (issues.includes("unclear")) chips.push(`<span class="chip orange">Hard to read: check [?]</span>`);
-    if (issues.includes("translation_failed")) chips.push(`<span class="chip orange">Write the Arabic</span>`);
+    if (f.en === "N/A") chips.push(`<span class="chip">${t("notInLeaflet")}</span>`);
+    if (f.ar_source === "leaflet") chips.push(`<span class="chip green">${t("arFromLeaflet")}</span>`);
+    if (f.ar_source === "translated") chips.push(`<span class="chip">${t("arTranslated")}</span>`);
+    if (issues.includes("unclear")) chips.push(`<span class="chip orange">${t("unclear")}</span>`);
+    if (issues.includes("translation_failed")) chips.push(`<span class="chip orange">${t("writeArabic")}</span>`);
     s.querySelector(".chips").innerHTML = chips.join(" ");
     const en = s.querySelector(".en"), ar = s.querySelector(".ar"), tick = s.querySelector(".checked");
-    en.value = f.en || ""; ar.value = f.ar || "";
-    const grow = (t) => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 600) + "px"; };
-    [en, ar].forEach((t) => { setTimeout(() => grow(t)); t.addEventListener("input", () => { grow(t); untick(); }); });
+    en.value = kept ? kept[key].en : (f.en || ""); ar.value = kept ? kept[key].ar : (f.ar || "");
+    if (kept && kept[key].ticked) { tick.checked = true; s.classList.add("done"); }
+    const grow = (x) => { x.style.height = "auto"; x.style.height = Math.min(x.scrollHeight + 2, 600) + "px"; };
+    [en, ar].forEach((x) => { setTimeout(() => grow(x)); x.addEventListener("input", () => { grow(x); untick(); }); });
     en.addEventListener("input", () => s.querySelector(".retranslate").classList.remove("hidden"));
     function untick() { tick.checked = false; s.classList.remove("done"); updateBar(); }
     tick.addEventListener("change", () => { s.classList.toggle("done", tick.checked); updateBar(); });
     s.querySelector(".retranslate").addEventListener("click", async (e) => {
-      const btn = e.target; btn.disabled = true; btn.textContent = "Translating…";
+      const btn = e.target; btn.disabled = true; btn.textContent = t("translating");
       error(s.querySelector(".sec-error"), "");
       try { const r = await postJSON("/api/translate", { key, en: en.value }); ar.value = r.ar; grow(ar); untick(); btn.classList.add("hidden"); }
       catch (err) { error(s.querySelector(".sec-error"), err.message); }
-      finally { btn.disabled = false; btn.textContent = "Translate the English again"; }
+      finally { btn.disabled = false; btn.textContent = t("retranslate"); }
     });
     box.appendChild(s);
   });
@@ -360,32 +513,37 @@ function renderReview() {
 function updateBar() {
   const all = [...document.querySelectorAll("#sections .checked")];
   const done = all.filter((c) => c.checked).length;
-  $("bar-count").textContent = `${done} of ${all.length} sections checked`;
+  $("bar-count").textContent = t("counter", done, all.length);
   $("confirm").disabled = done !== all.length;
 }
 
+$("back").addEventListener("click", () => {
+  if (!confirm(t("leaveReview"))) return;
+  dirty = false; review = null; show("v-capture"); loadJobs();
+});
+
 $("confirm").addEventListener("click", async () => {
-  const fields = {};
-  document.querySelectorAll("#sections .section").forEach((s) => {
-    fields[s.dataset.key] = { en: s.querySelector(".en").value, ar: s.querySelector(".ar").value };
-  });
-  $("confirm").disabled = true; $("confirm").textContent = "Saving…";
+  const fields = collect();
+  $("confirm").disabled = true; $("confirm").textContent = t("saving");
   try {
-    await postJSON("/api/confirm", { leaflet_id: review.leaflet_id, leaflet_date: $("r-date").value, fields, folder_url: review.folder_url });
+    await postJSON("/api/confirm", { leaflet_id: review.leaflet_id, leaflet_date: $("r-date").value, fields,
+                                     folder_url: review.folder_url, job_id: review.id });
     dirty = false;
-    $("d-title").textContent = `${review.leaflet_id} saved`;
-    $("d-text").textContent = `Filled in the Leaflet tab and marked as checked by ${me.name}.`;
+    dropPhotos(review.id);
+    $("d-title").textContent = t("doneTitle", review.leaflet_id);
+    $("d-text").textContent = t("doneText", me.name);
     $("d-folder").href = review.folder_url;
     show("v-done");
   } catch (err) {
     alert(err.message);
     $("confirm").disabled = false;
-  } finally { $("confirm").textContent = "Confirm checked"; }
+  } finally { $("confirm").textContent = t("confirm"); }
 });
 
-$("next").addEventListener("click", () => { resetCapture(); show("v-capture"); });
-window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+$("next").addEventListener("click", () => { review = null; resetCapture(); show("v-capture"); loadJobs(); });
+window.addEventListener("beforeunload", (e) => { if (dirty || photos.length) { e.preventDefault(); e.returnValue = ""; } });
 
+applyLang();
 start();
 </script>
 </body>
