@@ -175,15 +175,15 @@ def friendly_error(e: Exception) -> str:
     low = text.lower()
     status = getattr(e, "status_code", None)
     if "credit balance" in low or "billing" in low:
-        return "no_credit: The AI account is out of credit. Tell Malak to top it up, then read this leaflet again."
+        return "no_credit: The AI account is out of credit. Tell the admin to top it up, then read this leaflet again."
     if status in (401, 403) or "authentication" in low or "api key" in low or "api_key" in low:
-        return "bad_key: The AI key is not working (expired or wrong). Tell Malak, then read this leaflet again."
+        return "bad_key: The AI key is not working (expired or wrong). Tell the admin, then read this leaflet again."
     if status == 429 or "rate_limit" in low or "rate limit" in low:
         return "busy: Too many leaflets at the same time. Wait a minute, then read this leaflet again."
     if status in (500, 502, 503, 529) or "overloaded" in low or "connection" in low or "timed out" in low:
         return "ai_down: The AI service is not answering right now. Try again in a few minutes."
     if isinstance(e, google.GoogleError) or "drive" in low:
-        return "google: Google Drive / Sheet problem. Tell Malak: " + text
+        return "google: Google Drive / Sheet problem. Tell the admin: " + text
     return "other: " + text
 
 
