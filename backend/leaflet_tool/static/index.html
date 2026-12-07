@@ -1,0 +1,392 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<meta name="theme-color" content="#132e5c">
+<title>Leaflet tool · Pharmacy World</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Readex+Pro:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --navy: #132e5c; --blue: #1b4a8f; --gold: #ecb04c; --ink: #14213d; --slate: #5b6b82; --mist: #f3f6fb;
+    --white: #fff; --border: #d6dae0; --tint-blue: #e8edf4; --green: #2e7d57; --tint-green: #e2ede8;
+    --orange: #d9600b; --tint-orange: #fae9dd; --red: #c62828; --tint-red: #f8e5e5;
+  }
+  * { box-sizing: border-box; }
+  body { margin: 0; font-family: "Readex Pro", system-ui, sans-serif; background: var(--mist); color: var(--ink);
+         -webkit-text-size-adjust: 100%; }
+  header { background: var(--navy); color: var(--white); padding: 14px 20px; display: flex; align-items: center;
+           justify-content: space-between; position: sticky; top: 0; z-index: 5; }
+  header b { font-weight: 600; } header small { opacity: .8; }
+  header button { background: none; border: 0; color: var(--white); font: inherit; opacity: .8; cursor: pointer; }
+  main { max-width: 720px; margin: 0 auto; padding: 20px 16px 120px; }
+  h1 { font-size: 24px; margin: 8px 0 4px; } h2 { font-size: 18px; margin: 0; }
+  p { line-height: 1.5; } .muted { color: var(--slate); } .small { font-size: 14px; }
+  .card { background: var(--white); border-radius: 16px; padding: 20px; margin: 16px 0;
+          box-shadow: 0 1px 2px rgba(20,33,61,.06); }
+  label { display: block; font-weight: 500; font-size: 14px; margin: 16px 0 6px; }
+  input[type=text], input[type=password], textarea {
+    width: 100%; font: inherit; font-size: 16px; color: var(--ink); border: 1px solid var(--border);
+    border-radius: 12px; padding: 12px 14px; background: var(--white); }
+  input:focus, textarea:focus { outline: 2px solid var(--blue); border-color: transparent; }
+  textarea { min-height: 96px; resize: vertical; line-height: 1.5; }
+  textarea[dir=rtl] { font-size: 17px; }
+  .btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; font: inherit; font-weight: 500;
+         border-radius: 999px; padding: 14px 22px; border: 2px solid var(--blue); background: var(--blue);
+         color: var(--white); cursor: pointer; text-decoration: none; font-size: 16px; }
+  .btn.secondary { background: var(--white); color: var(--blue); }
+  .btn.ghost { border-color: transparent; background: none; color: var(--blue); padding: 8px 12px; }
+  .btn.big { width: 100%; padding: 18px; font-size: 18px; }
+  .btn:disabled { opacity: .45; cursor: not-allowed; }
+  .row { display: flex; gap: 12px; flex-wrap: wrap; } .row > * { flex: 1; }
+  .error { background: var(--tint-red); color: var(--red); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+  .warn { background: var(--tint-orange); color: #8a3a05; border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+  .ok { background: var(--tint-green); color: var(--green); border-radius: 12px; padding: 12px 14px; margin-top: 12px; }
+  .thumbs { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 10px; margin-top: 16px; }
+  .thumb { position: relative; aspect-ratio: 3/4; border-radius: 12px; overflow: hidden; background: var(--tint-blue); }
+  .thumb img { width: 100%; height: 100%; object-fit: cover; display: block; cursor: zoom-in; }
+  .thumb .n { position: absolute; left: 6px; top: 6px; background: var(--navy); color: #fff; font-size: 12px;
+              border-radius: 999px; padding: 2px 8px; }
+  .thumb .x { position: absolute; right: 6px; top: 6px; width: 28px; height: 28px; border-radius: 50%; border: 0;
+              background: rgba(20,33,61,.75); color: #fff; font-size: 16px; cursor: pointer; }
+  .tips { margin: 8px 0 0; padding-left: 20px; color: var(--slate); font-size: 14px; line-height: 1.6; }
+  .section { border: 1px solid var(--border); border-radius: 16px; padding: 16px; margin: 12px 0; background: var(--white); }
+  .section.done { border-color: var(--green); background: #fbfdfc; }
+  .section-head { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+  .section-head h2 { flex: 1; font-size: 17px; }
+  .chip { font-size: 12px; border-radius: 999px; padding: 3px 10px; background: var(--tint-blue); color: var(--blue); }
+  .chip.orange { background: var(--tint-orange); color: var(--orange); }
+  .chip.green { background: var(--tint-green); color: var(--green); }
+  .tick { display: flex; align-items: center; gap: 10px; margin-top: 12px; font-weight: 500; cursor: pointer; }
+  .tick input { width: 22px; height: 22px; accent-color: var(--green); }
+  .bar { position: fixed; left: 0; right: 0; bottom: 0; background: var(--white); border-top: 1px solid var(--border);
+         padding: 12px 16px calc(12px + env(safe-area-inset-bottom)); z-index: 5; }
+  .bar .inner { max-width: 720px; margin: 0 auto; display: flex; gap: 12px; align-items: center; }
+  .bar .inner .count { flex: 1; font-size: 14px; color: var(--slate); }
+  .overlay { position: fixed; inset: 0; background: rgba(19,46,92,.92); color: #fff; display: flex; flex-direction: column;
+             align-items: center; justify-content: center; text-align: center; padding: 24px; z-index: 10; }
+  .spinner { width: 56px; height: 56px; border: 5px solid rgba(255,255,255,.25); border-top-color: var(--gold);
+             border-radius: 50%; animation: spin 1s linear infinite; margin-bottom: 20px; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .hidden { display: none !important; }
+  .big-check { font-size: 56px; color: var(--green); }
+  a { color: var(--blue); }
+</style>
+</head>
+<body>
+<header>
+  <div><b>Pharmacy World</b> <small>· Leaflet tool</small></div>
+  <button id="signout" class="hidden">Sign out</button>
+</header>
+
+<main>
+  <!-- 1. Sign in -->
+  <section id="v-login" class="hidden">
+    <h1>Sign in</h1>
+    <p class="muted">For Pharmacy World pharmacists. Your name is saved as the checker of each leaflet.</p>
+    <form id="login" class="card">
+      <label for="name">Your full name</label>
+      <input id="name" type="text" autocomplete="name" required>
+      <label for="code">Access code</label>
+      <input id="code" type="password" autocomplete="current-password" required>
+      <div id="login-error" class="error hidden"></div>
+      <p></p>
+      <button class="btn big" type="submit">Sign in</button>
+    </form>
+  </section>
+
+  <!-- 2. Leaflet ID + photos -->
+  <section id="v-capture" class="hidden">
+    <h1>New leaflet</h1>
+    <p class="muted" id="hello"></p>
+    <div class="card">
+      <label for="lid">Leaflet ID <span class="muted small">(from the Excel sheet, e.g. LF-000123)</span></label>
+      <input id="lid" type="text" autocapitalize="characters" autocomplete="off" spellcheck="false">
+      <div id="lid-note" class="hidden"></div>
+    </div>
+    <div class="card">
+      <h2>Photos of the leaflet</h2>
+      <ul class="tips">
+        <li>Every page, <b>both sides</b>.</li>
+        <li>Lay it flat, good light, no shadows. Fill the screen with the page.</li>
+        <li>Check each photo is sharp before you continue.</li>
+      </ul>
+      <p></p>
+      <div class="row">
+        <button class="btn" id="take" type="button">📷 Take photo</button>
+        <button class="btn secondary" id="pick" type="button">Choose photos</button>
+      </div>
+      <input id="cam" type="file" accept="image/*" capture="environment" class="hidden">
+      <input id="gallery" type="file" accept="image/*" multiple class="hidden">
+      <div id="thumbs" class="thumbs"></div>
+    </div>
+    <div id="capture-error" class="error hidden"></div>
+    <p></p>
+    <button class="btn big" id="read" disabled>Read leaflet</button>
+  </section>
+
+  <!-- 3. Review -->
+  <section id="v-review" class="hidden">
+    <h1 id="r-title"></h1>
+    <div id="r-saved" class="ok small"></div>
+    <div class="card">
+      <p class="small muted" style="margin:0">The AI read this medicine from the photos:</p>
+      <p style="margin:4px 0 0; font-weight:600; font-size:18px" id="r-medicine"></p>
+      <p class="small muted" style="margin:4px 0 0">Make sure it matches the paper leaflet.</p>
+      <label for="r-date">Leaflet date <span class="muted small">(YYYY-MM, or N/A)</span></label>
+      <input id="r-date" type="text" inputmode="numeric">
+      <div id="r-thumbs" class="thumbs"></div>
+      <p class="small" style="margin-bottom:0"><a id="r-folder" target="_blank" rel="noopener">Photos in Google Drive ↗</a></p>
+    </div>
+    <div id="r-flags"></div>
+    <p class="muted small">Check each section against the paper leaflet. Fix anything wrong, then tick it.
+      If a section is not in the leaflet, it should say N/A.</p>
+    <div id="sections"></div>
+  </section>
+
+  <!-- 4. Done -->
+  <section id="v-done" class="hidden" style="text-align:center">
+    <div class="big-check">✓</div>
+    <h1 id="d-title"></h1>
+    <p class="muted" id="d-text"></p>
+    <p><a id="d-folder" target="_blank" rel="noopener">Photos in Google Drive ↗</a></p>
+    <button class="btn big" id="next">Next leaflet</button>
+  </section>
+</main>
+
+<div class="bar hidden" id="bar">
+  <div class="inner">
+    <span class="count" id="bar-count"></span>
+    <button class="btn" id="confirm" disabled>Confirm checked</button>
+  </div>
+</div>
+
+<div class="overlay hidden" id="overlay">
+  <div class="spinner"></div>
+  <h2 id="ov-title">Reading the leaflet…</h2>
+  <p id="ov-text" style="opacity:.85">This takes about 1–2 minutes. Keep this page open.</p>
+  <p id="ov-time" style="opacity:.6"></p>
+</div>
+
+<script>
+const $ = (id) => document.getElementById(id);
+const views = ["v-login", "v-capture", "v-review", "v-done"];
+let me = null, sections = [], photos = [], review = null, dirty = false;
+
+function show(view) {
+  views.forEach((v) => $(v).classList.toggle("hidden", v !== view));
+  $("bar").classList.toggle("hidden", view !== "v-review");
+  $("signout").classList.toggle("hidden", view === "v-login");
+  window.scrollTo(0, 0);
+}
+
+async function api(path, opts = {}) {
+  const res = await fetch(path, { credentials: "same-origin", ...opts });
+  let data = null;
+  try { data = await res.json(); } catch {}
+  if (res.status === 401 && path !== "/api/login") { show("v-login"); throw new Error("Please sign in"); }
+  if (!res.ok) throw new Error((data && data.detail) || `Something went wrong (${res.status})`);
+  return data;
+}
+const postJSON = (path, body) => api(path, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body) });
+
+function error(el, msg) { el.textContent = msg; el.classList.toggle("hidden", !msg); }
+
+// ---------- sign in ----------
+$("login").addEventListener("submit", async (e) => {
+  e.preventDefault();
+  error($("login-error"), "");
+  try {
+    await postJSON("/api/login", { name: $("name").value, code: $("code").value });
+    localStorage.setItem("lt-name", $("name").value);
+    await start();
+  } catch (err) { error($("login-error"), err.message); }
+});
+$("signout").addEventListener("click", async () => {
+  if (dirty && !confirm("You have a leaflet that isn't confirmed. Sign out anyway?")) return;
+  await postJSON("/api/logout", {}); dirty = false; show("v-login");
+});
+
+async function start() {
+  try { me = await api("/api/me"); } catch { $("name").value = localStorage.getItem("lt-name") || ""; show("v-login"); return; }
+  sections = me.sections;
+  $("hello").textContent = `Signed in as ${me.name}.`;
+  resetCapture();
+  show("v-capture");
+}
+
+// ---------- capture ----------
+function resetCapture() {
+  photos.forEach((p) => URL.revokeObjectURL(p.url));
+  photos = []; review = null; dirty = false;
+  $("lid").value = ""; error($("capture-error"), ""); $("lid-note").className = "hidden";
+  renderThumbs();
+}
+
+$("take").addEventListener("click", () => $("cam").click());
+$("pick").addEventListener("click", () => $("gallery").click());
+["cam", "gallery"].forEach((id) => $(id).addEventListener("change", async (e) => {
+  for (const file of e.target.files) {
+    try { photos.push(await shrink(file)); } catch { error($("capture-error"), "One photo couldn't be opened. Try again."); }
+  }
+  e.target.value = "";
+  renderThumbs();
+}));
+
+// Resize to at most 2000 px and JPEG, so uploads are quick on mobile data
+async function shrink(file) {
+  const bitmap = await createImageBitmap(file, { imageOrientation: "from-image" });
+  const scale = Math.min(1, 2000 / Math.max(bitmap.width, bitmap.height));
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bitmap.width * scale); canvas.height = Math.round(bitmap.height * scale);
+  canvas.getContext("2d").drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((r) => canvas.toBlob(r, "image/jpeg", 0.85));
+  return { blob, url: URL.createObjectURL(blob) };
+}
+
+function renderThumbs() {
+  const box = $("thumbs"); box.innerHTML = "";
+  photos.forEach((p, i) => {
+    const d = document.createElement("div"); d.className = "thumb";
+    d.innerHTML = `<img alt="Photo ${i + 1}"><span class="n">${i + 1}</span><button class="x" aria-label="Remove photo ${i + 1}">×</button>`;
+    d.querySelector("img").src = p.url;
+    d.querySelector("img").onclick = () => window.open(p.url, "_blank");
+    d.querySelector(".x").onclick = () => { URL.revokeObjectURL(p.url); photos.splice(i, 1); renderThumbs(); };
+    box.appendChild(d);
+  });
+  $("read").disabled = !photos.length || !$("lid").value.trim();
+  $("read").textContent = photos.length ? `Read leaflet (${photos.length} photo${photos.length > 1 ? "s" : ""})` : "Read leaflet";
+}
+
+let lidTimer;
+$("lid").addEventListener("input", () => {
+  renderThumbs();
+  clearTimeout(lidTimer);
+  lidTimer = setTimeout(checkId, 600);
+});
+async function checkId() {
+  const id = $("lid").value.trim(); const note = $("lid-note");
+  if (!id) { note.className = "hidden"; return; }
+  try {
+    const r = await api(`/api/leaflets/${encodeURIComponent(id)}`);
+    if (r.exists) {
+      note.className = "warn small";
+      note.textContent = r.checked_by
+        ? `This leaflet is already in the sheet, checked by ${r.checked_by}. Reading it again will replace it.`
+        : "This leaflet is already in the sheet as a draft. Reading it again will replace it.";
+    } else { note.className = "hidden"; }
+  } catch (err) { note.className = "error small"; note.textContent = err.message; }
+}
+
+$("read").addEventListener("click", async () => {
+  error($("capture-error"), "");
+  const form = new FormData();
+  form.append("leaflet_id", $("lid").value.trim());
+  photos.forEach((p, i) => form.append("photos", p.blob, `photo-${i + 1}.jpg`));
+  const t0 = Date.now();
+  $("overlay").classList.remove("hidden");
+  const timer = setInterval(() => { $("ov-time").textContent = `${Math.round((Date.now() - t0) / 1000)} s`; }, 1000);
+  try {
+    review = await api("/api/read", { method: "POST", body: form });
+    dirty = true;
+    renderReview();
+    show("v-review");
+  } catch (err) {
+    error($("capture-error"), err.message);
+  } finally {
+    clearInterval(timer); $("overlay").classList.add("hidden"); $("ov-time").textContent = "";
+  }
+});
+
+// ---------- review ----------
+function renderReview() {
+  $("r-title").textContent = review.leaflet_id;
+  $("r-saved").textContent = "Saved in the sheet as a draft. It counts only after you confirm.";
+  $("r-medicine").textContent = review.medicine_name || "(name not found)";
+  $("r-date").value = review.leaflet_date || "N/A";
+  $("r-folder").href = review.folder_url;
+  const rt = $("r-thumbs"); rt.innerHTML = "";
+  photos.forEach((p, i) => {
+    const d = document.createElement("div"); d.className = "thumb";
+    d.innerHTML = `<img alt="Photo ${i + 1}"><span class="n">${i + 1}</span>`;
+    d.querySelector("img").src = p.url; d.querySelector("img").onclick = () => window.open(p.url, "_blank");
+    rt.appendChild(d);
+  });
+  const flags = review.flags || [];
+  $("r-flags").innerHTML = flags.some((f) => f.key === "leaflet_date")
+    ? `<div class="warn small">Check the leaflet date: it should look like 2025-03.</div>` : "";
+
+  const box = $("sections"); box.innerHTML = "";
+  sections.forEach(({ key, title }) => {
+    const f = review.fields[key];
+    const issues = flags.filter((x) => x.key === key).map((x) => x.issue);
+    const s = document.createElement("div"); s.className = "section"; s.dataset.key = key;
+    s.innerHTML = `
+      <div class="section-head"><h2></h2><span class="chips"></span></div>
+      <label>English</label><textarea class="en" dir="ltr"></textarea>
+      <label>Arabic</label><textarea class="ar" dir="rtl" lang="ar"></textarea>
+      <button class="btn ghost retranslate hidden" type="button">Translate the English again</button>
+      <div class="sec-error error small hidden"></div>
+      <label class="tick"><input type="checkbox" class="checked"> I checked this section</label>`;
+    s.querySelector("h2").textContent = title;
+    const chips = [];
+    if (f.en === "N/A") chips.push(`<span class="chip">Not in leaflet</span>`);
+    if (f.ar_source === "leaflet") chips.push(`<span class="chip green">Arabic from leaflet</span>`);
+    if (f.ar_source === "translated") chips.push(`<span class="chip">Arabic translated</span>`);
+    if (issues.includes("unclear")) chips.push(`<span class="chip orange">Hard to read: check [?]</span>`);
+    if (issues.includes("translation_failed")) chips.push(`<span class="chip orange">Write the Arabic</span>`);
+    s.querySelector(".chips").innerHTML = chips.join(" ");
+    const en = s.querySelector(".en"), ar = s.querySelector(".ar"), tick = s.querySelector(".checked");
+    en.value = f.en || ""; ar.value = f.ar || "";
+    const grow = (t) => { t.style.height = "auto"; t.style.height = Math.min(t.scrollHeight + 2, 600) + "px"; };
+    [en, ar].forEach((t) => { setTimeout(() => grow(t)); t.addEventListener("input", () => { grow(t); untick(); }); });
+    en.addEventListener("input", () => s.querySelector(".retranslate").classList.remove("hidden"));
+    function untick() { tick.checked = false; s.classList.remove("done"); updateBar(); }
+    tick.addEventListener("change", () => { s.classList.toggle("done", tick.checked); updateBar(); });
+    s.querySelector(".retranslate").addEventListener("click", async (e) => {
+      const btn = e.target; btn.disabled = true; btn.textContent = "Translating…";
+      error(s.querySelector(".sec-error"), "");
+      try { const r = await postJSON("/api/translate", { key, en: en.value }); ar.value = r.ar; grow(ar); untick(); btn.classList.add("hidden"); }
+      catch (err) { error(s.querySelector(".sec-error"), err.message); }
+      finally { btn.disabled = false; btn.textContent = "Translate the English again"; }
+    });
+    box.appendChild(s);
+  });
+  updateBar();
+}
+
+function updateBar() {
+  const all = [...document.querySelectorAll("#sections .checked")];
+  const done = all.filter((c) => c.checked).length;
+  $("bar-count").textContent = `${done} of ${all.length} sections checked`;
+  $("confirm").disabled = done !== all.length;
+}
+
+$("confirm").addEventListener("click", async () => {
+  const fields = {};
+  document.querySelectorAll("#sections .section").forEach((s) => {
+    fields[s.dataset.key] = { en: s.querySelector(".en").value, ar: s.querySelector(".ar").value };
+  });
+  $("confirm").disabled = true; $("confirm").textContent = "Saving…";
+  try {
+    await postJSON("/api/confirm", { leaflet_id: review.leaflet_id, leaflet_date: $("r-date").value, fields, folder_url: review.folder_url });
+    dirty = false;
+    $("d-title").textContent = `${review.leaflet_id} saved`;
+    $("d-text").textContent = `Filled in the Leaflet tab and marked as checked by ${me.name}.`;
+    $("d-folder").href = review.folder_url;
+    show("v-done");
+  } catch (err) {
+    alert(err.message);
+    $("confirm").disabled = false;
+  } finally { $("confirm").textContent = "Confirm checked"; }
+});
+
+$("next").addEventListener("click", () => { resetCapture(); show("v-capture"); });
+window.addEventListener("beforeunload", (e) => { if (dirty) { e.preventDefault(); e.returnValue = ""; } });
+
+start();
+</script>
+</body>
+</html>

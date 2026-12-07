@@ -20,3 +20,28 @@ services:
         sync: false
       - key: CORS_ORIGINS
         value: https://malakabdelwahab-ds.github.io,http://localhost:3000
+
+  # Leaflet tool: separate private website for pharmacists (backend/leaflet_tool). Not part of the main site.
+  - type: web
+    name: pharmacy-world-leaflet-tool
+    runtime: python
+    plan: free
+    region: frankfurt
+    rootDir: backend
+    autoDeploy: true
+    buildCommand: pip install poetry && poetry config virtualenvs.in-project true && poetry install --only main --no-root
+    startCommand: poetry run uvicorn leaflet_tool.main:app --host 0.0.0.0 --port $PORT
+    healthCheckPath: /health
+    envVars:
+      - key: PYTHON_VERSION
+        value: 3.12.7
+      - key: TOOL_SECRET
+        generateValue: true
+      - key: TOOL_ACCESS_CODE
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
+      - key: APPS_SCRIPT_URL
+        sync: false
+      - key: APPS_SCRIPT_SECRET
+        sync: false
