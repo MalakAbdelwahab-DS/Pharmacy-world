@@ -180,3 +180,27 @@ def test_failed_job_is_reported(client, fake_google, monkeypatch):
 def test_rejects_non_images():
     with pytest.raises(extract.ExtractionError):
         extract.read_leaflet([b"not an image"], client=FakeClient([]))
+
+
+def test_friendly_errors():
+    class E(Exception):
+        def __init__(self, msg, status=None):
+            super().__init__(msg)
+            self.status_code = status
+    assert tool.friendly_error(E("Your credit balance is too low to access the Anthropic API", 400)).startswith("no_credit:")
+    assert tool.friendly_error(E("invalid x-api-key", 401)).startswith("bad_key:")
+    assert tool.friendly_error(E("rate_limit_error", 429)).startswith("busy:")
+    assert tool.friendly_error(E("Overloaded", 529)).startswith("ai_down:")
+    assert tool.friendly_error(google.GoogleError("No Leaflet tab")).startswith("google:")
+
+
+def test_out_of_credit_during_translation_fails_the_leaflet():
+    class NoCredit(Exception):
+        status_code = 400
+    answer = {"medicine_name": "X", "leaflet_date": "N/A", "sections": {"dosage": {"en": "Take 2 tablets.", "ar": None}}}
+    reader = FakeClient(lambda kw: json.dumps(answer))
+
+    def broke(kw):
+        raise NoCredit("Your credit balance is too low to access the Anthropic API")
+    with pytest.raises(NoCredit):
+        extract.read_leaflet([JPEG], client=reader, translate_client=FakeClient(broke))

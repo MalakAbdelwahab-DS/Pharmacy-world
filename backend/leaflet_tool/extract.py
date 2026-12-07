@@ -123,8 +123,9 @@ def read_leaflet(photos: list[bytes], client=None, translate_client=None) -> dic
     def translate(key):
         try:
             return key, translate_text(fields[key]["en"], key, client=translate_client), None
-        except (TranslationError, Exception) as e:  # one failed field must not lose the whole leaflet
+        except TranslationError as e:  # the check rejected this one translation: the pharmacist writes it
             return key, "", str(e)
+        # Anything else (out of credit, bad key, AI down) is raised, so the pharmacist sees why
 
     with ThreadPoolExecutor(max_workers=len(GROUPS) + 6) as pool:
         reads = {pool.submit(_read_group, client, images, g, i == 0): (i, g) for i, g in enumerate(GROUPS)}

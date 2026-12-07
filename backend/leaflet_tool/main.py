@@ -168,6 +168,25 @@ def _set(job: dict, **changes):
         job.update(changes, updated=time.time())
 
 
+def friendly_error(e: Exception) -> str:
+    """Turn AI-account and Google errors into a message a pharmacist can act on. The code before ':' lets the
+    page show it in Arabic too."""
+    text = str(e)
+    low = text.lower()
+    status = getattr(e, "status_code", None)
+    if "credit balance" in low or "billing" in low:
+        return "no_credit: The AI account is out of credit. Tell Malak to top it up, then read this leaflet again."
+    if status in (401, 403) or "authentication" in low or "api key" in low or "api_key" in low:
+        return "bad_key: The AI key is not working (expired or wrong). Tell Malak, then read this leaflet again."
+    if status == 429 or "rate_limit" in low or "rate limit" in low:
+        return "busy: Too many leaflets at the same time. Wait a minute, then read this leaflet again."
+    if status in (500, 502, 503, 529) or "overloaded" in low or "connection" in low or "timed out" in low:
+        return "ai_down: The AI service is not answering right now. Try again in a few minutes."
+    if isinstance(e, google.GoogleError) or "drive" in low:
+        return "google: Google Drive / Sheet problem. Tell Malak: " + text
+    return "other: " + text
+
+
 def _run_job(job: dict, images: list[tuple[bytes, str]]):
     leaflet_id = job["leaflet_id"]
     with READERS:
@@ -185,7 +204,7 @@ def _run_job(job: dict, images: list[tuple[bytes, str]]):
                                                                None, None))
             _set(job, status="ready", result=result, folder_url=folder_url, existed=existed)
         except Exception as e:  # shown to the pharmacist on the job card
-            _set(job, status="failed", error=str(e) or e.__class__.__name__)
+            _set(job, status="failed", error=friendly_error(e))
 
 
 @app.post("/api/read")
@@ -257,7 +276,7 @@ def translate(body: Translate, user: str = Depends(current_user)):
     try:
         return {"ar": extract.translate_field(body.key, body.en)}
     except Exception as e:
-        raise HTTPException(422, f"Translation failed, please write the Arabic yourself ({e})") from e
+        raise HTTPException(422, friendly_error(e)) from e
 
 
 class Confirm(BaseModel):

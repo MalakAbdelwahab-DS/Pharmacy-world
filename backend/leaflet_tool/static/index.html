@@ -223,6 +223,12 @@ const T = {
     leaveReview: "Your ticks and edits on this leaflet will be lost. Go back?",
     doneTitle: (id) => `${id} saved`, doneText: (n) => `Filled in the Leaflet tab and marked as checked by ${n}.`,
     next: "Next leaflet", signoutConfirm: "You have a leaflet that isn't confirmed. Sign out anyway?",
+    errors: {
+      no_credit: "The AI account is out of credit. Tell Malak to top it up, then read this leaflet again.",
+      bad_key: "The AI key is not working. Tell Malak, then read this leaflet again.",
+      busy: "Too many leaflets at the same time. Wait a minute, then read this leaflet again.",
+      ai_down: "The AI service is not answering right now. Try again in a few minutes.",
+    },
     sections: {},
   },
   ar: {
@@ -255,6 +261,12 @@ const T = {
     leaveReview: "ستفقد العلامات والتعديلات على هذه النشرة. هل تريد الرجوع؟",
     doneTitle: (id) => `حُفظت ${id}`, doneText: (n) => `عُبئت في تبويب Leaflet وسُجّلت كمراجَعة من ${n}.`,
     next: "النشرة التالية", signoutConfirm: "لديك نشرة لم تؤكَّد. هل تريد الخروج؟",
+    errors: {
+      no_credit: "انتهى رصيد حساب الذكاء الاصطناعي. أبلغ ملاك لتعبئته، ثم اقرأ هذه النشرة مجدداً.",
+      bad_key: "مفتاح الذكاء الاصطناعي لا يعمل. أبلغ ملاك، ثم اقرأ هذه النشرة مجدداً.",
+      busy: "نشرات كثيرة في نفس الوقت. انتظر دقيقة ثم اقرأ هذه النشرة مجدداً.",
+      ai_down: "خدمة الذكاء الاصطناعي لا تستجيب الآن. حاول بعد بضع دقائق.",
+    },
     sections: {
       uses: "دواعي الاستعمال", dosage: "الجرعة", how_to_take: "طريقة الاستعمال", missed_dose: "الجرعة المنسية",
       overdose: "الجرعة الزائدة", do_not_use_if: "موانع الاستعمال", warnings: "التحذيرات والاحتياطات",
@@ -350,7 +362,8 @@ function renderJobs() {
     d.innerHTML = `<div class="info"><b dir="ltr" style="text-align:start"></b><span></span></div>
       <span class="chip ${chip}">${busy ? '<span class="dot"></span>' : ""}${t(j.status)}</span>`;
     d.querySelector("b").textContent = j.leaflet_id;
-    d.querySelector("span").textContent = j.status === "failed" ? j.error : (j.medicine_name || t("photosN", j.photos));
+    d.querySelector("span").textContent = j.status === "failed" ? errorText(j.error) : (j.medicine_name || t("photosN", j.photos));
+    if (j.status === "failed") { d.querySelector("span").style.whiteSpace = "normal"; d.querySelector("span").style.color = "var(--red)"; }
     if (j.status === "ready") {
       const b = document.createElement("button"); b.className = "btn"; b.textContent = t("check");
       b.onclick = () => openReview(j.id); d.appendChild(b);
@@ -361,6 +374,13 @@ function renderJobs() {
     }
     box.appendChild(d);
   });
+}
+
+// Server errors start with a code ("no_credit: ..."); show our own wording in the chosen language
+function errorText(msg) {
+  const m = /^(\w+): ([\s\S]*)$/.exec(msg || "");
+  if (!m) return msg || "";
+  return (T[lang].errors || {})[m[1]] || (m[1] === "other" || m[1] === "google" ? m[2] : T.en.errors[m[1]] || m[2]);
 }
 
 function dropPhotos(jobId) { (jobPhotos[jobId] || []).forEach((p) => URL.revokeObjectURL(p.url)); delete jobPhotos[jobId]; }
@@ -502,7 +522,7 @@ function renderReview(keepEdits) {
       const btn = e.target; btn.disabled = true; btn.textContent = t("translating");
       error(s.querySelector(".sec-error"), "");
       try { const r = await postJSON("/api/translate", { key, en: en.value }); ar.value = r.ar; grow(ar); untick(); btn.classList.add("hidden"); }
-      catch (err) { error(s.querySelector(".sec-error"), err.message); }
+      catch (err) { error(s.querySelector(".sec-error"), errorText(err.message)); }
       finally { btn.disabled = false; btn.textContent = t("retranslate"); }
     });
     box.appendChild(s);
