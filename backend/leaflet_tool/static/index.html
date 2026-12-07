@@ -175,7 +175,7 @@
 
   <!-- 4. Done -->
   <section id="v-done" class="hidden" style="text-align:center">
-    <div class="big-check">✓</div>
+    <div class="big-check"><svg width="56" height="56" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg></div>
     <h1 id="d-title" dir="ltr"></h1>
     <p class="muted" id="d-text"></p>
     <p><a id="d-folder" target="_blank" rel="noopener" data-t="drive"></a></p>
@@ -202,7 +202,7 @@ const T = {
     leafletId: "Leaflet ID", leafletIdHint: "(from the Excel sheet, e.g. LF-000123)",
     photosTitle: "Photos of the leaflet", tip1: "Every page, both sides.",
     tip2: "Lay it flat, good light, no shadows. Fill the screen with the page.", tip3: "Check each photo is sharp before you continue.",
-    take: "📷 Take photo", pick: "Choose photos",
+    take: "Take photo", pick: "Choose photos",
     read: (n) => n ? `Read leaflet (${n} photo${n > 1 ? "s" : ""})` : "Read leaflet",
     started: (id) => `${id} is being read. You can start the next leaflet.`,
     waiting: "Waiting its turn…", reading: "Reading…", ready: "Ready to check", saved: "Checked and saved", failed: "Failed",
@@ -234,7 +234,7 @@ const T = {
     leafletId: "رقم النشرة", leafletIdHint: "(من ملف الإكسل، مثل LF-000123)",
     photosTitle: "صور النشرة", tip1: "كل الصفحات، من الوجهين.",
     tip2: "ضعها بشكل مستوٍ، بإضاءة جيدة وبدون ظلال. اجعل الصفحة تملأ الشاشة.", tip3: "تأكد أن كل صورة واضحة قبل المتابعة.",
-    take: "📷 التقط صورة", pick: "اختر صوراً",
+    take: "التقط صورة", pick: "اختر صوراً",
     read: (n) => n ? `اقرأ النشرة (${n} ${n > 2 && n < 11 ? "صور" : "صورة"})` : "اقرأ النشرة",
     started: (id) => `تتم قراءة ${id}. يمكنك البدء بالنشرة التالية.`,
     waiting: "بانتظار دورها…", reading: "جارٍ القراءة…", ready: "جاهزة للمراجعة", saved: "رُوجعت وحُفظت", failed: "فشلت",
