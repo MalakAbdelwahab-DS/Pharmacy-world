@@ -62,7 +62,7 @@ def _client():
     key = os.environ.get("ANTHROPIC_API_KEY")
     if not key:
         raise TranslationError("ANTHROPIC_API_KEY is not set")
-    return anthropic.Anthropic(api_key=key)
+    return anthropic.Anthropic(api_key=key, max_retries=6)  # wait out per-minute limits instead of failing
 
 
 def _ask(client, system: str, prompt: str, max_tokens: int) -> str:
